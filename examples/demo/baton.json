@@ -7,17 +7,7 @@
   ],
   "refExts": [
     "ts",
-    "tsx",
-    "js",
-    "jsx",
-    "mjs",
-    "cjs",
-    "json",
-    "vue",
-    "svelte",
-    "css",
-    "scss",
-    "html"
+    "json"
   ],
   "metaPrefixes": [
     "docs/",
@@ -28,6 +18,7 @@
     "README.md",
     "CONTRIBUTING.md",
     "baton.json",
+    "context-kit.json",
     ".github/"
   ],
   "ignoreDirs": [

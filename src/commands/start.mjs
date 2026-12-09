@@ -10,7 +10,12 @@ import { createStore } from '../baseline.mjs';
 import { createParser, sections, indexRows } from '../docs.mjs';
 import { heading, ICON, paint, grade, table } from '../ui.mjs';
 
-const AGE_WARN_DAYS = 7;
+/**
+ * 「多久没复核」的提示阈值由 baton.json 的 staleDays 决定，默认 14 天。
+ * 固定值没道理：日更的项目 7 天就该重看，季更的项目 30 天也正常。
+ * 设太短会让大量文档挂上 ⏳，最后被当成背景噪音忽略。
+ */
+const staleDaysOf = (cfg) => Number(cfg.staleDays) || 14;
 
 function snapshotAge(cfg, id) {
   if (cfg.baselineMode === 'git') return null;
@@ -121,7 +126,9 @@ export function run(cfg, argv = {}) {
 
   console.log('\n失效检查（codeBaseline → 现在；只算实质改动，新增文件不算）：');
   if (!checks.length) console.log('  无账本与卡片');
-  const ageOf = (x) => (x.age != null && x.age >= AGE_WARN_DAYS ? `  ${ICON.aging} ${x.age} 天未复核` : '');
+  const staleDays = staleDaysOf(cfg);
+  const aged = checks.filter((x) => x.age != null && x.age >= staleDays)
+    .sort((a, b) => b.age - a.age);
   const names = (x) => {
     const r = (x.real || []).slice(0, 3).map((h) => `${h.status} ${h.path}`).join('、');
     return (x.real || []).length > 3 ? `${r} 等 ${x.real.length} 个` : r;
@@ -131,12 +138,12 @@ export function run(cfg, argv = {}) {
     const label = x.doc;
     if (x.state === 'ok' || x.state === 'added') {
       bucket.ok++;
-      if (full) console.log(`  ${ICON.ok} ${label}  基线 ${x.base}，${x.state === 'added' ? `仅 ${x.added} 个新增文件` : '实质改动 0'} → 可引用${ageOf(x)}`);
+      if (full) console.log(`  ${ICON.ok} ${label}  基线 ${x.base}，${x.state === 'added' ? `仅 ${x.added} 个新增文件` : '实质改动 0'} → 可引用`);
     } else if (x.state === 'minor') {
       bucket.minor++;
-      console.log(`  ${ICON.minor} ${label}  基线 ${x.base}，实质改动 ${x.real.length}/${x.refs}（${Math.round(x.ratio * 100)}%）：${names(x)} → 可先引用，动手前核对${ageOf(x)}`);
+      console.log(`  ${ICON.minor} ${label}  基线 ${x.base}，实质改动 ${x.real.length}/${x.refs}（${Math.round(x.ratio * 100)}%）：${names(x)} → 可先引用，动手前核对`);
     } else if (x.state === 'stale') {
-      console.log(`  ${ICON.stale} ${label}  基线 ${x.base}，实质改动 ${x.real.length}/${x.refs}（${Math.round(x.ratio * 100)}%）：${names(x)} → 引用前必须复核${ageOf(x)}`);
+      console.log(`  ${ICON.stale} ${label}  基线 ${x.base}，实质改动 ${x.real.length}/${x.refs}（${Math.round(x.ratio * 100)}%）：${names(x)} → 引用前必须复核`);
     } else if (x.state === 'badref') {
       console.log(`  ${ICON.unknown} ${label}  基线 ${x.base} 不存在 → 先建基线并回填`);
     } else if (x.state === 'unknown') {
@@ -153,6 +160,15 @@ export function run(cfg, argv = {}) {
       bucket.quiet ? `${bucket.quiet} 份无需判定` : '',
     ].filter(Boolean).join('，');
     if (tail) console.log(`  ${tail}  （--full 逐份显示）`);
+  }
+
+  // 汇总成一行，而不是每份文档都挂一个 ⏳ —— 满屏图标会被当成背景噪音
+  if (aged.length) {
+    const worst = aged[0];
+    console.log(`\n${ICON.aging} ${aged.length} 份基线超过 ${staleDays} 天未复核`
+      + `（最久 ${worst.age} 天：${worst.doc}）`);
+    console.log(paint.dim(`   内容未必错，但别当成刚验过。阈值改 baton.json 的 staleDays。`));
+    if (full) for (const a of aged.slice(0, 8)) console.log(`   · ${a.doc}  ${a.age} 天`);
   }
 
   if (dirty.length) {

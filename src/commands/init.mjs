@@ -30,8 +30,34 @@ const PROJECT_MARKERS = [
   'ProjectSettings', 'Assets',   // Unity / Cocos
 ];
 
+/**
+ * 目录里有多少个「像代码」的文件（EXT_DENY 之外、非隐藏）。
+ * 用于识别那些既没有 .git 也没有 package.json 的纯源码目录
+ * （典型：只放 lua 脚本的游戏工程子目录）。
+ */
+function countCodeFiles(root, ignoreSet, limit = 3) {
+  let n = 0;
+  const walk = (dir, depth) => {
+    if (n >= limit || depth > 4) return;
+    let ents;
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      if (n >= limit) return;
+      if (e.name.startsWith('.')) continue;
+      if (e.isDirectory()) {
+        if (!ignoreSet.has(e.name.toLowerCase())) walk(path.join(dir, e.name), depth + 1);
+        continue;
+      }
+      const ext = path.extname(e.name).slice(1).toLowerCase();
+      if (ext && !EXT_DENY.has(ext)) n++;
+    }
+  };
+  walk(root, 0);
+  return n;
+}
+
 /** 返回拒跑原因；null 表示可以继续 */
-function rejectReason(root) {
+function rejectReason(root, ignoreSet) {
   const home = path.resolve(os.homedir());
   if (path.resolve(root) === home) {
     return `${root} 是你的用户主目录（~）`;
@@ -43,10 +69,14 @@ function rejectReason(root) {
   let entries = [];
   try { entries = fs.readdirSync(root).filter((n) => !n.startsWith('.')); } catch { /* ignore */ }
   if (entries.length === 0) return null;   // 空目录，允许
+
+  // 纯源码目录：没有 .git / package.json，但有一堆代码文件（如只放 .lua 的工程）
+  if (countCodeFiles(root, ignoreSet) >= 3) return null;
+
   return `${root} 里没有 .git / package.json / go.mod 等任何项目标志，看起来不是项目根目录`;
 }
 
-/** 常见技术栈的扩展名预设 */
+/** 常见技术栈的扩展名预设（只是提示，真正的依据是扫描结果） */
 const STACKS = {
   node: ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'json'],
   python: ['py', 'json', 'yaml', 'yml', 'toml', 'sql'],
@@ -82,6 +112,50 @@ function pickExts(hints) {
   return [...set];
 }
 
+/**
+ * 这些扩展名不当作「可能被文档引用的代码」：文档自身、二进制资源、包锁文件。
+ * 图片/音频即使被文档提到，引用的也是路径而非某个具体文件的内容，
+ * 把它们算进 refExts 只会让失效判定被无关改动稀释。
+ */
+const EXT_DENY = new Set([
+  'md', 'markdown', 'txt', 'rst', 'log', 'lock',
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'ico', 'psd',
+  'mp3', 'wav', 'ogg', 'm4a', 'mp4', 'mov', 'webm', 'avi',
+  'ttf', 'otf', 'woff', 'woff2', 'eot',
+  'zip', 'gz', 'tar', '7z', 'rar',
+  'exe', 'dll', 'so', 'dylib', 'bin', 'wasm',
+  'db', 'sqlite', 'db3',
+]);
+
+/**
+ * 扫描仓库里**实际存在**的扩展名分布。
+ *
+ * 这是 refExts 的真正依据。硬编码一份"常见语言清单"永远会漏：
+ * 二十多种语言都列了，还是会漏掉游戏工程的 lua、Godot 的 gd、着色器的 glsl。
+ * 与其穷举，不如问仓库自己。
+ */
+function detectExts(root, ignoreSet, maxDepth = 8) {
+  const counts = new Map();
+  const walk = (dir, depth) => {
+    if (depth > maxDepth) return;
+    let ents;
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      const name = e.name;
+      if (name.startsWith('.')) continue;
+      if (e.isDirectory()) {
+        if (!ignoreSet.has(name.toLowerCase())) walk(path.join(dir, name), depth + 1);
+        continue;
+      }
+      const ext = path.extname(name).slice(1).toLowerCase();
+      if (!ext || EXT_DENY.has(ext)) continue;
+      counts.set(ext, (counts.get(ext) || 0) + 1);
+    }
+  };
+  walk(root, 0);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
 export function run(cfg, argv = {}) {
   const root = cfg.root;
   const force = !!argv.force;
@@ -89,7 +163,7 @@ export function run(cfg, argv = {}) {
   const skipped = [];
 
   // 先拦一道：在不像是项目的地方拒绝初始化，而不是默默往那儿写文件
-  const reason = rejectReason(root);
+  const reason = rejectReason(root, cfg.ignoreSet);
   if (reason && !argv.here) {
     console.error(`${ICON.stale}  ${reason}`);
     console.error('');
@@ -120,7 +194,17 @@ export function run(cfg, argv = {}) {
   const hints = detectStack(root);
   const isGit = fs.existsSync(path.join(root, '.git'));
   const mode = argv.git ? 'git' : argv.snapshot ? 'snapshot' : (isGit ? 'git' : 'snapshot');
-  const exts = pickExts(hints);
+
+  // refExts：优先用仓库里真实存在的扩展名；探测不到才退回技术栈预设 + 默认清单
+  const detected = detectExts(root, cfg.ignoreSet);
+  // 全收 + 限 20 个：哪怕项目里只有 1 个 .ts 也要认，
+  // 否则「单文件的核心逻辑」会被排除在失效判定之外，比漏报更糟。
+  const exts = detected.length
+    ? detected.slice(0, 20).map(([e]) => e)
+    : [...new Set(pickExts(hints))];
+  const extBasis = detected.length
+    ? `实际文件分布（${detected.slice(0, 3).map(([e, n]) => `${n} 个 .${e}`).join(' / ')}${detected.length > 3 ? ` 等 ${detected.length} 类` : ''}）`
+    : (hints.length ? `技术栈推断：${hints.join(', ')}（目录里没扫到可识别文件）` : '默认清单');
 
   const config = {
     _comment: 'baton 配置。改完跑 baton snapshot --new（git 模式无需）',
@@ -181,7 +265,8 @@ export function run(cfg, argv = {}) {
   // ---- 5. 输出 ----
   console.log(`\n${ICON.ok} ${paint.bold('baton 已就绪')}  ${paint.dim(root)}`);
   console.log(`   基线模式：${paint.bold(mode)}${isGit ? '' : '（未检测到 git）'}`);
-  console.log(`   引用扩展：${exts.join(' ')}${hints.length ? paint.dim(`  ← 依据：${hints.join(', ')}`) : ''}`);
+  console.log(`   引用扩展：${exts.join(' ')}`);
+  console.log(`   ${paint.dim('依据：' + extBasis)}`);
   if (created.length) {
     console.log('\n新建：');
     for (const f of created) console.log(`  + ${f}`);

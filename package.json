@@ -1,6 +1,6 @@
 {
   "name": "@keang/batonpass",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "接力棒式上下文续接：让 AI 编码会话之间能接上手。账本 + 模块卡 + 基线失效判定，零依赖。",
   "type": "module",
   "bin": {

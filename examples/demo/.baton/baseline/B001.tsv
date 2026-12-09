@@ -1,9 +1,9 @@
 # id	B001
-# created	2026-12-09 09:14
+# created	2026-12-09 14:09
 # files	5
 # 格式：<sha1前12位>\t<相对路径>；不要手改，用 baton snapshot --new 重新生成
-cbe18dba2eb2	baton.json
+2810038d0821	baton.json
 3392560a74cc	package.json
-fe7ea10a7a9c	settings.json
-998baa3cc3d4	src/payment/RetryPolicy.ts
-351f690130e2	tsconfig.json
+e8f799e369c0	settings.json
+d60dbef851fb	src/payment/RetryPolicy.ts
+1e76330a4469	tsconfig.json

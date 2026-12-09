@@ -20,6 +20,7 @@ export const DEFAULTS = {
   refExts: [
     'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'py', 'go', 'rs', 'java', 'kt', 'rb',
     'php', 'cs', 'c', 'h', 'cpp', 'hpp', 'swift', 'vue', 'svelte', 'dart',
+    'lua', 'luau',
     'json', 'yaml', 'yml', 'toml', 'sql',
   ],
   /** 这些路径前缀属于「文档/规则/配置」，不参与「代码变了→文档失效」判定 */
@@ -43,6 +44,12 @@ export const DEFAULTS = {
   externalPrefixes: ['vendor/', 'third_party/', 'node_modules/'],
   /** 存量账本续接区字数的到期豁免 { "file.md": "YYYY-MM-DD" } */
   handoffLegacy: {},
+  /**
+   * 基线多久没复核就提示「该复核了」（天）。
+   * 这个数没有普适值：日更的项目 7 天就太旧，季更的项目 30 天也正常。
+   * 所以按项目节奏自己调，默认 14（两周）——比一周宽松，避免满屏 ⏳ 变成噪音。
+   */
+  staleDays: 14,
 };
 
 /** 向上查找配置所在目录；找不到返回 null */

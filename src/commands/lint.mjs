@@ -24,6 +24,26 @@ export const LIMITS = {
   handoffCharsHard: 4000,  // 续接区合计（error）
 };
 
+/**
+ * 字段级阈值。用统一的 1200 字上限是有问题的：「下一步第一个动作」写 1200 字
+ * 已经是一篇短文，而「已定结论」写 1200 字完全正常。按字段性质分开定。
+ */
+const FIELD_LIMITS = [
+  { re: /下一步|下一个动作/, warn: 80, error: 200 },
+  { re: /上次更新|最后更新/, warn: 40, error: 120 },
+  { re: /当前阶段/, warn: 80, error: 200 },
+  { re: /已作废/, warn: Infinity, error: Infinity },      // 历史归档，越长越有价值
+  { re: /当前有效状态|一句话现状/, warn: 400, error: 1000 },
+  { re: /已定结论/, warn: 600, error: 1500 },
+  { re: /待用户决策|待决策/, warn: 300, error: 800 },
+];
+const FIELD_DEFAULT = { warn: 400, error: 1200 };
+
+const fieldLimit = (name) => {
+  for (const f of FIELD_LIMITS) if (f.re.test(name)) return f;
+  return FIELD_DEFAULT;
+};
+
 const EMPTY_NEXT = /^(|待定|待补充|待确认|无|—|-|todo|tbd|继续推进|继续跟进|看情况|继续)$/i;
 const ALLOWED_BASE = /^(不适用|待定|na|n\/a)$/i;
 
@@ -132,12 +152,13 @@ export function run(cfg, argv = {}) {
         for (const fd of handoffFields(handoff.body)) {
           const n = plainLen(fd.text);
           total += n;
-          if (n > LIMITS.fieldCharsHard) {
-            const msg = `${label} 续接区字段「${fd.name}」${n} 字 > ${LIMITS.fieldCharsHard}：`
+          const lim = fieldLimit(fd.name);
+          if (n > lim.error) {
+            const msg = `${label} 续接区字段「${fd.name}」${n} 字 > ${lim.error}：`
               + '把时间线/排查过程移进「迭代日志」，本字段只留现行状态';
             if (legacy) warn('W4', `${msg}〔存量豁免至 ${legacy}〕`); else err('E15', msg);
-          } else if (n > LIMITS.fieldChars) {
-            warn('W4', `${label} 续接区字段「${fd.name}」${n} 字 > ${LIMITS.fieldChars}：建议压缩（过程进迭代日志）`);
+          } else if (n > lim.warn) {
+            warn('W4', `${label} 续接区字段「${fd.name}」${n} 字 > ${lim.warn}：建议压缩（过程进迭代日志）`);
           }
         }
         if (total > LIMITS.handoffCharsHard) {
@@ -201,8 +222,8 @@ export function run(cfg, argv = {}) {
   }
   if (!quiet) {
     console.log(`\n上限：活跃表 ${LIMITS.activeRows} 行(软) / 一句话 ${LIMITS.oneLiner} 字 / 卡 ${LIMITS.cardLines} 行`
-      + `\n      续接区 ${LIMITS.handoffLines} 行 · 合计 ${LIMITS.handoffChars}/${LIMITS.handoffCharsHard} 字`
-      + ` · 单字段 ${LIMITS.fieldChars}/${LIMITS.fieldCharsHard} 字`);
+      + `\n      续接区 ${LIMITS.handoffLines} 行 · 合计 warn ${LIMITS.handoffChars} / error ${LIMITS.handoffCharsHard} 字`
+      + ' · 单字段按性质分级（下一步 80/200，当前状态 400/1000，已定结论 600/1500，已作废不限）');
   }
   return errors.length ? 1 : 0;
 }

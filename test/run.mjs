@@ -181,6 +181,55 @@ test('init 允许在空目录初始化', () => {
   assert(fs.existsSync(path.join(dir, 'baton.json')), '应创建配置');
 });
 
+test('init 按实际文件分布探测 refExts（冷门语言不漏）', () => {
+  // 模拟纯 Lua 工程：没有 .git / package.json，也不能漏掉 lua
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'luaproj-'));
+  fs.mkdirSync(path.join(dir, 'scripts'));
+  for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(dir, `scripts/m${i}.lua`), 'local x = 1\n');
+  fs.writeFileSync(path.join(dir, 'settings.json'), '{}\n');
+  const r = ck(dir, 'init');
+  assert(r.code === 0, `纯源码目录应放行，实际 ${r.code}\n${r.out}`);
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'baton.json'), 'utf8'));
+  assert(cfg.refExts.includes('lua'), `refExts 应含 lua，实际 ${cfg.refExts}`);
+});
+
+test('init 不因文件少而漏掉核心语言', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tinyproj-'));
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"t"}\n');
+  fs.writeFileSync(path.join(dir, 'core.ts'), 'export const a = 1;\n');
+  ck(dir, 'init');
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'baton.json'), 'utf8'));
+  assert(cfg.refExts.includes('ts'), `只有 1 个 .ts 也要收，实际 ${cfg.refExts}`);
+});
+
+test('lint 用字段级阈值：「下一步」200 字即超硬上限', () => {
+  const dir = prepared();
+  // 250 字的「下一步第一个动作」——总量远没到 2000，但按字段性质已经太长
+  writeLedger(dir, { next: '把' + '内容'.repeat(125) });
+  const r = ck(dir, 'lint');
+  assert(r.code === 1, `应报 error\n${r.out}`);
+  assertIn(r.out, 'E15', 'lint');
+  assertIn(r.out, '下一步', 'lint');
+});
+
+test('lint 不限制「已作废结论」的长度（历史归档）', () => {
+  const dir = prepared();
+  const long = `~~旧方案~~（2026-01-01 / 原因 / 推翻者）`.repeat(60);   // 约 1800 字
+  w(dir, 'docs/tasks/2026-01-08-demo.md', `# TASK demo
+
+- codeBaseline：B001
+
+## 续接区
+
+- 当前阶段：D3
+- 已作废结论（禁止复用）：${long}
+- 下一步第一个动作：\`src/a.ts#fa()\`
+- 上次更新：${today()} 10:00
+`);
+  const r = ck(dir, 'lint');
+  assert(!r.out.includes('已作废结论（禁止复用）」'), `不该因已作废栏超长而报错\n${r.out}`);
+});
+
 test('snapshot --new 建基线且内容不变时不重复生成', () => {
   const dir = mkrepo();
   ck(dir, 'init');
