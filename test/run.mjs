@@ -1,0 +1,320 @@
+/**
+ * ctxkit 端到端测试。零依赖，直接跑：node test/run.mjs
+ *
+ * 全部通过 = 退出码 0；有失败 = 1。
+ * 每个用例都在 os.tmpdir() 里新建独立仓库，互不干扰，跑完即删。
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BIN = path.join(HERE, '..', 'bin', 'ctxkit.mjs');
+
+let pass = 0;
+const failures = [];
+
+function test(name, fn) {
+  try {
+    fn();
+    console.log(`  ok    ${name}`);
+    pass++;
+  } catch (e) {
+    console.log(`  FAIL  ${name}`);
+    console.log(`        ${e.message.split('\n').join('\n        ')}`);
+    failures.push(name);
+  }
+}
+
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+const assertIn = (hay, needle, label) => {
+  if (!hay.includes(needle)) throw new Error(`${label}：期望包含「${needle}」，实际输出：\n${hay}`);
+};
+const assertNot = (hay, needle, label) => {
+  if (hay.includes(needle)) throw new Error(`${label}：不应包含「${needle}」，实际输出：\n${hay}`);
+};
+
+/** 建一个最小仓库 */
+function mkrepo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ctxkit-'));
+  const w = (rel, body) => {
+    const abs = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, body, 'utf8');
+  };
+  w('package.json', '{"name":"demo","version":"0.1.0"}');
+  w('src/a.ts', 'export const A = 1;\nexport function fa() { return A; }\n');
+  w('src/b.ts', 'export const B = 2;\nexport function fb() { return B; }\n');
+  w('settings.json', '{"port":8080}\n');
+  return dir;
+}
+
+/** 跑 CLI，返回 {code, out} */
+function ck(dir, ...args) {
+  const r = spawnSync(process.execPath, [BIN, '-C', dir, ...args], { encoding: 'utf8' });
+  return { code: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}` };
+}
+
+const w = (dir, rel, body) => {
+  const abs = path.join(dir, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, body, 'utf8');
+};
+
+const today = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+/** 建一个已登记、已填好的账本 */
+function writeLedger(dir, opts = {}) {
+  const file = opts.file || '2026-01-08-demo.md';
+  const selfRef = opts.selfRef || '`src/a.ts#fa()`';
+  w(dir, `docs/tasks/${file}`, `# TASK demo
+
+- 目标：演示
+- 范围：
+- 创建：2026-01-08
+- 状态：D3
+- codeBaseline：${opts.baseline || 'B001'}（复核于 2026-01-08；复核方式：抽查 1 处）
+- 关联模块卡：
+
+## 续接区
+
+- 当前阶段：D3
+- 当前有效状态：${opts.state || 'A 是常量，fa() 返回它。'}
+- 已定结论（可直接用）：无
+- 已作废结论（禁止复用）：无
+- 待用户决策：
+- 下一步第一个动作：${opts.next || '`src/a.ts#fa()` 加参数'}
+- 上次更新：${opts.updated || '2026-01-08 10:00'}
+
+## 事实卡
+
+### F-01 甲
+
+- 结论：A 是 1
+- 证据：${selfRef}
+- 等级：已证实
+`);
+  w(dir, 'docs/tasks/INDEX.md', `# 任务账本索引
+
+## 活跃任务
+
+| 账本 | 状态 | 一句话 | 下一步第一个动作 | 更新 |
+|---|---|---|---|---|
+| \`${file}\` | D3 | 演示用 | 加参数 | ${opts.updated ? opts.updated.slice(0, 10) : '2026-01-08'} |
+
+## 挂起（等外部条件，不占活跃名额）
+
+| 账本 | 状态 | 一句话 | 什么时候回来 |
+|---|---|---|---|
+
+## 已完成（需跟进才回来看）
+
+| 账本 | 状态 | 一句话 | 遗留 |
+|---|---|---|---|
+`);
+  return file;
+}
+
+/** 准备一个「init + 快照 + 账本」的完整仓库 */
+function prepared(opts = {}) {
+  const dir = mkrepo();
+  ck(dir, 'init');
+  const snap = ck(dir, 'snapshot', '--new');
+  assertIn(snap.out, 'B001', '建基线');
+  writeLedger(dir, opts);
+  return dir;
+}
+
+// ------------------------------------------------------------------ 用例
+console.log('\nctxkit 测试\n');
+
+test('init 生成完整骨架', () => {
+  const dir = mkrepo();
+  const r = ck(dir, 'init');
+  assert(r.code === 0, `退出码 ${r.code}`);
+  for (const f of ['context-kit.json', 'AGENTS.md', 'docs/tasks/INDEX.md', 'docs/tasks/TEMPLATE.md', 'docs/cards/INDEX.md', 'docs/cards/TEMPLATE.md']) {
+    assert(fs.existsSync(path.join(dir, f)), `缺 ${f}`);
+  }
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'context-kit.json'), 'utf8'));
+  assert(cfg.refExts.includes('ts'), 'refExts 应含 ts');
+  assert(cfg.baselineMode === 'snapshot', `无 git 时应为 snapshot，实际 ${cfg.baselineMode}`);
+});
+
+test('init 不覆盖已有文件', () => {
+  const dir = mkrepo();
+  ck(dir, 'init');
+  w(dir, 'AGENTS.md', 'MINE');
+  const r = ck(dir, 'init');
+  assertIn(r.out, '已存在，跳过', '第二次 init');
+  assert(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8') === 'MINE', 'AGENTS.md 被覆盖了');
+});
+
+test('snapshot --new 建基线且内容不变时不重复生成', () => {
+  const dir = mkrepo();
+  ck(dir, 'init');
+  const a = ck(dir, 'snapshot', '--new');
+  assertIn(a.out, 'B001', '首次');
+  const b = ck(dir, 'snapshot', '--new');
+  assertIn(b.out, '没有代码/资源变更', '去重');
+  w(dir, 'src/c.ts', 'export const C = 3;\n');
+  const c = ck(dir, 'snapshot', '--new');
+  assertIn(c.out, 'B002', '有新文件才生成');
+});
+
+test('lint 干净项目无 error', () => {
+  const dir = prepared();
+  const r = ck(dir, 'lint');
+  assert(r.code === 0, `退出码 ${r.code}\n${r.out}`);
+  assertIn(r.out, 'error 0 项', 'lint');
+});
+
+test('lint 抓超长续接区（字符数口径，不是行数）', () => {
+  const dir = prepared();
+  const long = '有'.repeat(1500);            // 单字段 1500 字，挤在一行里
+  writeLedger(dir, { state: long });
+  const r = ck(dir, 'lint');
+  assert(r.code === 1, '应阻塞');
+  assertIn(r.out, 'E15', 'lint');
+  assertIn(r.out, '1500 字', 'lot');
+});
+
+test('lint 抓「下一步第一个动作」为空话', () => {
+  const dir = prepared();
+  writeLedger(dir, { next: '继续跟进' });
+  const r = ck(dir, 'lint');
+  assertIn(r.out, 'E8', 'lint');
+});
+
+test('anchor 通过有效锚点', () => {
+  const dir = prepared();
+  const r = ck(dir, 'anchor');
+  assert(r.code === 0, `退出码 ${r.code}\n${r.out}`);
+  assertIn(r.out, '全部锚点可解析', 'anchor');
+});
+
+test('anchor 抓行号越界', () => {
+  const dir = prepared();
+  writeLedger(dir, { selfRef: '`src/a.ts:999`' });
+  const r = ck(dir, 'anchor');
+  assert(r.code === 1, '应报错');
+  assertIn(r.out, '行号越界', 'anchor');
+});
+
+test('anchor 抓符号消失', () => {
+  const dir = prepared();
+  writeLedger(dir, { selfRef: '`src/a.ts#notExist()`' });
+  const r = ck(dir, 'anchor');
+  assert(r.code === 1, '应报错');
+  assertIn(r.out, '符号不存在', 'anchor');
+});
+
+test('anchor 对 JSON 点分路径按层级解析', () => {
+  const dir = prepared();
+  writeLedger(dir, { selfRef: '`settings.json#port`' });
+  const ok = ck(dir, 'anchor');
+  assert(ok.code === 0, `存在的键应通过\n${ok.out}`);
+  writeLedger(dir, { selfRef: '`settings.json#nope.deep`' });
+  const bad = ck(dir, 'anchor');
+  assert(bad.code === 1, '不存在的键应报错');
+  assertIn(bad.out, 'JSON 路径不存在', 'anchor');
+});
+
+test('anchor 对文档自述失效的锚点跳过', () => {
+  const dir = prepared();
+  writeLedger(dir, { selfRef: '`src/a.ts:999`（该行已删，仅作历史对照）' });
+  const r = ck(dir, 'anchor');
+  assert(r.code === 0, `应跳过\n${r.out}`);
+  assertIn(r.out, '自述已失效', 'anchor');
+});
+
+test('start 展示账本与模块路由', () => {
+  const dir = prepared();
+  const r = ck(dir, 'start');
+  assertIn(r.out, '2026-01-08-demo.md', 'start');
+  assertIn(r.out, '失效检查', 'start');
+});
+
+test('只改 1 个引用文件 → 轻微（可先引用）', () => {
+  const dir = prepared();
+  fs.appendFileSync(path.join(dir, 'src/a.ts'), '// tweak\n');
+  const r = ck(dir, 'start');
+  assertIn(r.out, '可先引用', 'start');
+  assertNot(r.out, '引用前必须复核', 'start');
+});
+
+test('小卡引用 2 个文件且全改 → 必须复核（不能被比例 100% 骗过）', () => {
+  const dir = prepared();
+  fs.appendFileSync(path.join(dir, 'src/a.ts'), '// x\n');
+  fs.appendFileSync(path.join(dir, 'src/b.ts'), '// y\n');
+  // 让账本引用两个文件：a.ts 与 b.ts
+  writeLedger(dir, { selfRef: '`src/a.ts#fa()` 与 `src/b.ts#fb()`' });
+  const r = ck(dir, 'start');
+  assertIn(r.out, '引用前必须复核', 'start');
+});
+
+test('新增文件不算失效依据', () => {
+  const dir = prepared();
+  w(dir, 'src/new.ts', 'export const N = 9;\n');
+  const r = ck(dir, 'start', '--full');
+  // 新增文件不在任何 refs 里 → 判定应为可引用，且绝不能升到「必须复核」
+  assertIn(r.out, '可引用', 'start');
+  assertNot(r.out, '引用前必须复核', 'start');
+});
+
+test('wrap 拒绝未更新续接区的账本', () => {
+  const dir = prepared({ updated: '2026-01-08 10:00' });
+  const r = ck(dir, 'wrap', '2026-01-08-demo.md');
+  assert(r.code === 1, '应阻塞');
+  assertIn(r.out, '不是今天', 'wrap');
+});
+
+test('wrap 通过的四个条件齐全时放行', () => {
+  const dir = prepared({ updated: `${today()} 10:00` });
+  const r = ck(dir, 'wrap', '2026-01-08-demo.md');
+  assert(r.code === 0, `退出码 ${r.code}\n${r.out}`);
+  assertIn(r.out, '可以交付', 'wrap');
+});
+
+test('wrap 发现账本没在 INDEX 登记', () => {
+  const dir = prepared({ updated: `${today()} 10:00` });
+  w(dir, 'docs/tasks/INDEX.md', '# 索引\n\n## 活跃任务\n\n| 账本 | 状态 | 一句话 | 下一步第一个动作 | 更新 |\n|---|---|---|---|---|\n');
+  const r = ck(dir, 'wrap', '2026-01-08-demo.md');
+  assert(r.code === 1, '应阻塞');
+  assertIn(r.out, '未在 docs/tasks/INDEX.md', 'wrap');
+});
+
+test('affected 列出受影响的文档', () => {
+  const dir = prepared();
+  fs.appendFileSync(path.join(dir, 'src/a.ts'), '// tweak\n');
+  const r = ck(dir, 'affected');
+  assertIn(r.out, '2026-01-08-demo.md', 'affected');
+});
+
+test('doctor 报告环境', () => {
+  const dir = prepared();
+  const r = ck(dir, 'doctor');
+  assertIn(r.out, 'snapshot', 'doctor');
+  assertIn(r.out, 'B001', 'doctor');
+});
+
+test('未知命令返回非零', () => {
+  const dir = mkrepo();
+  const r = ck(dir, 'nonsense');
+  assert(r.code === 1, '未知命令应失败');
+});
+
+// ------------------------------------------------------------------ 汇总
+console.log('');
+if (failures.length) {
+  console.log(`❌ ${failures.length} 个失败 / ${pass + failures.length} 个用例`);
+  for (const f of failures) console.log(`   - ${f}`);
+  process.exit(1);
+}
+console.log(`✅ 全部 ${pass} 个用例通过`);
+process.exit(0);

@@ -1,0 +1,67 @@
+{
+  "_comment": "ctxkit 配置。改完跑 ctxkit snapshot --new（git 模式无需）",
+  "name": "demo",
+  "docDirs": [
+    "docs/tasks",
+    "docs/cards"
+  ],
+  "refExts": [
+    "ts",
+    "tsx",
+    "js",
+    "jsx",
+    "mjs",
+    "cjs",
+    "json",
+    "vue",
+    "svelte",
+    "css",
+    "scss",
+    "html"
+  ],
+  "metaPrefixes": [
+    "docs/",
+    ".context-kit/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".cursor/",
+    "README.md",
+    "CONTRIBUTING.md",
+    "context-kit.json",
+    ".github/"
+  ],
+  "ignoreDirs": [
+    "node_modules",
+    ".git",
+    ".svn",
+    ".hg",
+    "dist",
+    "build",
+    "out",
+    "target",
+    "coverage",
+    "vendor",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+    ".cache",
+    ".idea",
+    ".vscode",
+    ".DS_Store",
+    "tmp",
+    "temp"
+  ],
+  "baselineDir": ".context-kit/baseline",
+  "baselineMode": "snapshot",
+  "externalPrefixes": [
+    "vendor/",
+    "third_party/",
+    "node_modules/"
+  ],
+  "handoffLegacy": {},
+  "versionFile": null,
+  "versionPattern": null
+}

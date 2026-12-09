@@ -1,0 +1,3 @@
+
+# ctxkit 基线快照（可提交也可忽略；提交则换机器不丢基线）
+.context-kit/baseline/
