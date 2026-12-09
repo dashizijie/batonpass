@@ -18,6 +18,7 @@ const HELP = `baton — 给 AI 编码会话用的上下文续接机制
   lint              文档规范体检（口径错、缺字段、续接区过长）
   anchor            文档锚点体检（行号漂移、符号消失、JSON 路径）
   wrap <账本>       收尾自检（lint + anchor + 续接区是否真更新 / INDEX 是否登记）
+  compact <账本>    超长账本治理：把带轮次标记的历史迁到迭代日志（默认只出提案）
   snapshot          基线现状；--new 建基线 / --list 列出 / --prune 清理
   affected          这次改动影响哪些文档
   doctor            环境自检（基线模式、配置、第一个该跑什么）
@@ -87,6 +88,10 @@ async function main() {
     case 'snapshot': {
       const m = await import('../src/commands/snapshot.mjs');
       return m.snapshot(cfg, argv);
+    }
+    case 'compact': {
+      const { run } = await import('../src/commands/compact.mjs');
+      return run(cfg, argv);
     }
     case 'affected': {
       const m = await import('../src/commands/snapshot.mjs');

@@ -303,6 +303,85 @@ test('doctor 报告环境', () => {
   assertIn(r.out, 'B001', 'doctor');
 });
 
+// ------------------------------------------------------------------ compact
+/** 造一份续接区超长的账本 */
+function writeLongLedger(dir, { allRounds = false } = {}) {
+  const filler = '甲'.repeat(430);
+  const field = allRounds
+    ? `v11 比例已定；v14 齿轮调到 70；v15 满值四段表现；v16 棋面换牡丹；${filler}`
+    : `1. 能量表：3消 9 / 4连 22（${'乙'.repeat(400)}）
+  **v45（2026-01-05 用户要求）**：改成丙方案，因为真机仍闪
+  **v46（2026-01-06 用户要求）**：换回乙方案，不是那个问题`;
+  w(dir, 'docs/tasks/2026-01-08-demo.md', `# TASK demo
+
+- codeBaseline：B001
+- 状态：D3
+
+## 续接区
+
+- 当前阶段：D3
+- 已定结论（可直接用）：${field}
+- 下一步第一个动作：\`src/a.ts#fa()\` 加参数
+- 上次更新：${today()} 10:00
+`);
+}
+
+test('compact 默认只出提案，不动文件', () => {
+  const dir = prepared();
+  writeLongLedger(dir);
+  const before = fs.readFileSync(path.join(dir, 'docs/tasks/2026-01-08-demo.md'), 'utf8');
+  const r = ck(dir, 'compact', '2026-01-08-demo.md');
+  assert(r.code === 0, `退出码 ${r.code}\n${r.out}`);
+  assertIn(r.out, '拟移走', 'compact');
+  const after = fs.readFileSync(path.join(dir, 'docs/tasks/2026-01-08-demo.md'), 'utf8');
+  assert(before === after, 'dry-run 不应改动文件');
+});
+
+test('compact --apply 把轮次历史迁到迭代日志并备份', () => {
+  const dir = prepared();
+  writeLongLedger(dir);
+  const r = ck(dir, 'compact', '2026-01-08-demo.md', '--apply');
+  assert(r.code === 0, `退出码 ${r.code}\n${r.out}`);
+  assertIn(r.out, '备份', 'compact');
+  const text = fs.readFileSync(path.join(dir, 'docs/tasks/2026-01-08-demo.md'), 'utf8');
+  assertIn(text, '## 迭代日志', 'compact');
+  assertIn(text, 'v45', '迭代日志里应有移走的轮次');
+  const handoff = text.split('## 续接区')[1].split(/^## /m)[0];
+  assert(!handoff.includes('v45'), '续接区里不该再有 v45');
+  assert(handoff.includes('能量表'), '结论本身要留下');
+  const backups = fs.readdirSync(path.join(dir, '.baton/backup'));
+  assert(backups.length === 1, `应有 1 份备份，实际 ${backups.length}`);
+});
+
+test('compact 拒绝处理「用轮次描述现状」的字段（安全阀）', () => {
+  const dir = prepared();
+  writeLongLedger(dir, { allRounds: true });
+  const r = ck(dir, 'compact', '2026-01-08-demo.md', '--apply');
+  assertIn(r.out, '拒绝自动处理', 'compact');
+  const text = fs.readFileSync(path.join(dir, 'docs/tasks/2026-01-08-demo.md'), 'utf8');
+  const handoff = text.split('## 续接区')[1].split(/^## /m)[0];
+  assert(handoff.includes('v11'), '安全阀触发时不该动这个字段');
+});
+
+test('compact 不动「已作废结论」字段', () => {
+  const dir = prepared();
+  const long = '~~旧方案~~（2026-01-01 / 原因 / 推翻者）'.repeat(30);
+  w(dir, 'docs/tasks/2026-01-08-demo.md', `# TASK demo
+
+- codeBaseline：B001
+
+## 续接区
+
+- 当前阶段：D3
+- 已作废结论（禁止复用）：${long}
+- 下一步第一个动作：\`src/a.ts#fa()\`
+- 上次更新：${today()} 10:00
+`);
+  const r = ck(dir, 'compact', '2026-01-08-demo.md', '--apply');
+  const text = fs.readFileSync(path.join(dir, 'docs/tasks/2026-01-08-demo.md'), 'utf8');
+  assert(text.includes('~~旧方案~~'), '已作废栏必须原样保留');
+});
+
 test('未知命令返回非零', () => {
   const dir = mkrepo();
   const r = ck(dir, 'nonsense');
