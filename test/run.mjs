@@ -155,6 +155,32 @@ test('init 不覆盖已有文件', () => {
   assert(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8') === 'MINE', 'AGENTS.md 被覆盖了');
 });
 
+test('init 拒绝在不像项目的目录里初始化', () => {
+  // 非空、无任何项目标志 —— 模拟用户在 ~ 或桌面里误跑
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notproj-'));
+  fs.writeFileSync(path.join(dir, 'some-notes.txt'), 'hi');
+  const r = ck(dir, 'init');
+  assert(r.code === 2, `应拒绝并退出 2，实际 ${r.code}\n${r.out}`);
+  assertIn(r.out, '不是项目根目录', 'init');
+  assert(!fs.existsSync(path.join(dir, 'baton.json')), '不该创建任何文件');
+  assert(!fs.existsSync(path.join(dir, 'docs')), '不该创建 docs 目录');
+});
+
+test('init --here 可以强制在非项目目录初始化', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notproj2-'));
+  fs.writeFileSync(path.join(dir, 'some-notes.txt'), 'hi');
+  const r = ck(dir, 'init', '--here');
+  assert(r.code === 0, `--here 应放行，实际 ${r.code}\n${r.out}`);
+  assert(fs.existsSync(path.join(dir, 'baton.json')), '应创建配置');
+});
+
+test('init 允许在空目录初始化', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emptyproj-'));
+  const r = ck(dir, 'init');
+  assert(r.code === 0, `空目录应放行，实际 ${r.code}\n${r.out}`);
+  assert(fs.existsSync(path.join(dir, 'baton.json')), '应创建配置');
+});
+
 test('snapshot --new 建基线且内容不变时不重复生成', () => {
   const dir = mkrepo();
   ck(dir, 'init');

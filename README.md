@@ -170,11 +170,20 @@ AI 会话有上下文上限，超过就断。断了以后，新会话面对一�
 
 ## 安装
 
+**先 cd 到你的项目根目录**，这一步不能省：
+
 ```bash
-npx @keang/batonpass init   # 在当前仓库铺骨架，不改你的代码
+cd ~/code/my-app              # 你的项目，不是 home 目录
+npx @keang/batonpass init     # 铺骨架，不改你的代码
 ```
 
-或者装到项目里：
+> **`npx` 只把包下载到缓存（`~/.npm/_npx/`），不会改变你的工作目录。**
+> 所以 `init` 写在你「执行命令时所在的地方」——在 `~` 里跑，骨架就铺到 home 里了。
+>
+> 工具会检查这一点：目录里没有 `.git` / `package.json` / `go.mod` 这类项目标志时
+> 直接拒绝执行，并告诉你当前在哪。确实要就地初始化，加 `--here`。
+
+装到项目里（团队共用同一份）：
 
 ```bash
 npm i -D @keang/batonpass && npx baton init
@@ -270,7 +279,7 @@ baton wrap 2026-01-08-refund-flow.md
 
 | 命令 | 作用 |
 |---|---|
-| `baton init` | 铺骨架。`--git` / `--snapshot` 指定基线模式，`--force` 覆盖已有文件 |
+| `baton init` | 铺骨架。`--git` / `--snapshot` 指定基线模式，`--force` 覆盖已有文件，`--here` 允许在非项目目录初始化 |
 | `baton start` | 开场：基线 + 活跃任务 + 模块路由 + 三档失效判定。`--full` 逐份显示 |
 | `baton wrap <账本>` | 收尾：lint + anchor + 续接区是否真更新 + INDEX 是否登记 + 关联卡是否存在 |
 | `baton lint` | 规范体检：口径错、缺字段、续接区过长、索引越界。`--quiet` 只报错 |

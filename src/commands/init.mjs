@@ -4,6 +4,7 @@
  * 设计原则：只加文件，不动你的代码；已存在的文件默认跳过（不覆盖）。
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULTS, CONFIG_FILE } from '../config.mjs';
@@ -11,6 +12,39 @@ import { ICON, paint } from '../ui.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.join(HERE, '../../templates');
+
+/**
+ * 判断「这看起来像个项目根目录」。
+ *
+ * 存在的理由：`npx` 只把包下载到缓存，不会改变你的工作目录。
+ * 用户如果没先 cd 进项目，就在 ~ 或桌面里跑，init 会往那儿写一批文件，
+ * 而他自己完全不知道 —— 之后 start 也找不到东西。
+ */
+const PROJECT_MARKERS = [
+  '.git', '.svn', '.hg',
+  'package.json', 'tsconfig.json', 'go.mod', 'Cargo.toml',
+  'pyproject.toml', 'setup.py', 'requirements.txt',
+  'pom.xml', 'build.gradle', 'build.gradle.kts',
+  'composer.json', 'Gemfile', 'mix.exs',
+  'CMakeLists.txt', 'Makefile',
+  'ProjectSettings', 'Assets',   // Unity / Cocos
+];
+
+/** 返回拒跑原因；null 表示可以继续 */
+function rejectReason(root) {
+  const home = path.resolve(os.homedir());
+  if (path.resolve(root) === home) {
+    return `${root} 是你的用户主目录（~）`;
+  }
+  const has = PROJECT_MARKERS.some((m) => fs.existsSync(path.join(root, m)));
+  if (has) return null;
+
+  // 没有项目标志，但目录里有东西 —— 也可能是个还没初始化的项目
+  let entries = [];
+  try { entries = fs.readdirSync(root).filter((n) => !n.startsWith('.')); } catch { /* ignore */ }
+  if (entries.length === 0) return null;   // 空目录，允许
+  return `${root} 里没有 .git / package.json / go.mod 等任何项目标志，看起来不是项目根目录`;
+}
 
 /** 常见技术栈的扩展名预设 */
 const STACKS = {
@@ -53,6 +87,26 @@ export function run(cfg, argv = {}) {
   const force = !!argv.force;
   const created = [];
   const skipped = [];
+
+  // 先拦一道：在不像是项目的地方拒绝初始化，而不是默默往那儿写文件
+  const reason = rejectReason(root);
+  if (reason && !argv.here) {
+    console.error(`${ICON.stale}  ${reason}`);
+    console.error('');
+    console.error(`   npx 只把包下载到缓存目录，` + paint.bold('不会改变你当前所在的目录') + `。`);
+    console.error('   所以必须先进到你的项目根目录再执行。');
+    console.error('');
+    console.error('   正确用法：');
+    console.error('     cd /你的/项目目录        ' + paint.dim('# Git Bash / macOS / Linux'));
+    console.error('     cd /d D:\\你的\\项目目录   ' + paint.dim('# Windows cmd'));
+    console.error('     npx @keang/batonpass init');
+    console.error('');
+    console.error(`   你当前在：${paint.yellow(root)}`);
+    console.error('');
+    console.error('   确实要在这里初始化，加 --here 明确表态：');
+    console.error('     npx @keang/batonpass init --here');
+    return 2;
+  }
 
   const writeFile = (rel, content) => {
     const abs = path.join(root, rel);
