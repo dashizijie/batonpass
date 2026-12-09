@@ -170,17 +170,17 @@ AI 会话有上下文上限，超过就断。断了以后，新会话面对一�
 ## 安装
 
 ```bash
-npx batonpass init        # 在当前仓库铺骨架，不改你的代码
+npx @keang/batonpass init   # 在当前仓库铺骨架，不改你的代码
 ```
 
 或者装到项目里：
 
 ```bash
-npm i -D batonpass && npx baton init
+npm i -D @keang/batonpass && npx baton init
 ```
 
-> **包名 `batonpass`，命令 `baton`。** 包名负责 npm 上的唯一性，
-> 命令负责你每天要敲的那几个字母。
+> **包名 `@keang/batonpass`，命令 `baton`。** 包名负责 npm 上的唯一性，
+> 命令负责你每天要敲的那几个字母——装完之后一律是 `baton start` / `baton wrap`。
 
 `init` **只加文件，不覆盖已有文件**。生成：
 
