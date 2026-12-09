@@ -1,5 +1,5 @@
 /**
- * ctxkit anchor — 文档锚点体检。
+ * baton anchor — 文档锚点体检。
  *
  * 解决的问题：代码一改，文档里的行号就漂了；而人工不可能逐个点开核对。
  *
@@ -150,7 +150,7 @@ export function run(cfg, argv = {}) {
           } else {
             warns.push({
               kind: '路径未索引', doc: doc.rel, line: i + 1, anchor: whole,
-              detail: `${r.why}；确属引擎/第三方请把目录段加进 context-kit.json 的 externalPrefixes`,
+              detail: `${r.why}；确属引擎/第三方请把目录段加进 baton.json 的 externalPrefixes`,
             });
           }
           continue;

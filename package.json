@@ -1,10 +1,10 @@
 {
-  "name": "ctxkit",
+  "name": "batonpass",
   "version": "0.1.0",
-  "description": "上下文续接机制：让 AI 编码会话之间能接上手。账本 + 模块卡 + 基线失效判定，零依赖。",
+  "description": "接力棒式上下文续接：让 AI 编码会话之间能接上手。账本 + 模块卡 + 基线失效判定，零依赖。",
   "type": "module",
   "bin": {
-    "ctxkit": "bin/ctxkit.mjs"
+    "baton": "bin/baton.mjs"
   },
   "files": [
     "bin",
@@ -18,22 +18,25 @@
   },
   "scripts": {
     "test": "node test/run.mjs",
-    "lint:self": "node bin/ctxkit.mjs -C test/fixtures/demo lint"
+    "demo": "node bin/baton.mjs -C examples/demo start",
+    "lint:self": "node bin/baton.mjs -C examples/demo lint"
   },
   "keywords": [
     "ai",
     "context",
+    "handoff",
     "agent",
     "llm",
     "memory",
     "claude",
     "cursor",
+    "copilot",
     "documentation",
     "context-engineering"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/ctxkit"
+    "url": "https://github.com/OWNER/batonpass"
   }
 }

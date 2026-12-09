@@ -1,5 +1,5 @@
 /**
- * ctxkit wrap — 收尾自检。
+ * baton wrap — 收尾自检。
  *
  * 存在理由：开场（start）是一行命令所以被遵守；收尾全是「必须做」的自觉条款，
  * 执行率最低。这里把能机械判定的部分挑出来，最后一次告诉你会话能不能交付。
@@ -61,7 +61,7 @@ export function run(cfg, argv = {}) {
   }
 
   if (!file) {
-    console.log('\n（未指定账本 → 跳过续接区检查。用法：ctxkit wrap <账本文件名>）');
+    console.log('\n（未指定账本 → 跳过续接区检查。用法：baton wrap <账本文件名>）');
   } else if (!fs.existsSync(path.join(cfg.root, 'docs/tasks', file))) {
     blockers.push(`账本不存在：docs/tasks/${file}`);
   } else {

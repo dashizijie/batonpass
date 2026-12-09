@@ -1,5 +1,5 @@
 /**
- * ctxkit lint — 文档规范体检。
+ * baton lint — 文档规范体检。
  *
  * 存在的理由：靠自觉维护的规则一定会失效。所以把能机械判断的部分全部脚本化。
  *
@@ -58,7 +58,7 @@ export function run(cfg, argv = {}) {
       return;
     }
     if (!store.exists(base)) {
-      err('E10', `${label} codeBaseline ${base} 不存在 → ${store.mode === 'git' ? '确认该 commit 存在' : '先跑 ctxkit snapshot --new 并回填'}`);
+      err('E10', `${label} codeBaseline ${base} 不存在 → ${store.mode === 'git' ? '确认该 commit 存在' : '先跑 baton snapshot --new 并回填'}`);
     }
   }
 

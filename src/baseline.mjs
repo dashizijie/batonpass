@@ -167,7 +167,7 @@ function snapshotStore(cfg) {
         `# created\t${ts}`,
         `# files\t${rows.length}`,
         ...(note ? [`# note\t${note}`] : []),
-        '# 格式：<sha1前12位>\\t<相对路径>；不要手改，用 ctxkit snapshot --new 重新生成',
+        '# 格式：<sha1前12位>\\t<相对路径>；不要手改，用 baton snapshot --new 重新生成',
       ].join('\n');
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(baselinePath(cfg, next), `${head}\n${rows.join('\n')}\n`, 'utf8');

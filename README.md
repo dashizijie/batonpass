@@ -1,11 +1,13 @@
-# ctxkit
+# batonpass
 
 > 让 AI 编码会话之间能接上手。
 
 你的 AI 助手昨天花了四十分钟搞清楚那个模块怎么工作的。
 今天开新会话，它又问了一遍。
 
-`ctxkit` 是解决这个的最小机制：**把「查清的东西」和「否决的方案」落成文件，再用命令确保它被读写。**
+`batonpass` 是解决这个的最小机制：**把「查清的东西」和「否决的方案」落成文件，再用命令确保它被读写。**
+
+名字取自接力赛：棒子交出去，下一棒知道自己从哪起跑。
 
 零依赖，Node ≥ 18，不绑定任何模型或编辑器。
 
@@ -26,15 +28,17 @@
 ## 安装
 
 ```bash
-npx ctxkit init        # 在当前仓库铺骨架，不改你的代码
-# 或
-npm i -D ctxkit && npx ctxkit init
+npx batonpass init        # 在当前仓库铺骨架，不改你的代码
+# 或装到项目里
+npm i -D batonpass && npx baton init
 ```
+
+> 包名 `batonpass`，命令 `baton`。`batonpass` 在 npm 上唯一，`baton` 是你每天要敲的那几个字母。
 
 `init` 会生成：
 
 ```
-context-kit.json      配置（自动探测技术栈与基线模式）
+baton.json            配置（自动探测技术栈与基线模式）
 AGENTS.md             规则（Cursor / Claude Code / Copilot 都读这个）
 docs/tasks/           任务账本：INDEX.md + TEMPLATE.md
 docs/cards/           模块卡：INDEX.md + TEMPLATE.md
@@ -45,7 +49,7 @@ docs/cards/           模块卡：INDEX.md + TEMPLATE.md
 ### 1. 开场
 
 ```bash
-ctxkit start
+baton start
 ```
 
 ```
@@ -94,7 +98,7 @@ cp docs/tasks/TEMPLATE.md docs/tasks/2026-01-08-refund-flow.md
 ### 3. 收尾
 
 ```bash
-ctxkit wrap 2026-01-08-refund-flow.md
+baton wrap 2026-01-08-refund-flow.md
 ```
 
 ```
@@ -117,14 +121,14 @@ ctxkit wrap 2026-01-08-refund-flow.md
 
 | 命令 | 作用 |
 |---|---|
-| `ctxkit init` | 铺骨架（`--git` / `--snapshot` 指定基线模式，`--force` 覆盖） |
-| `ctxkit start` | 开场：基线 + 活跃任务 + 模块路由 + 失效判定（`--full` 逐份显示） |
-| `ctxkit wrap <账本>` | 收尾：lint + anchor + 续接区是否真更新 + INDEX 是否登记 |
-| `ctxkit lint` | 规范体检：口径错、缺字段、续接区过长、索引越界（`--quiet` 只报错） |
-| `ctxkit anchor` | 锚点体检：行号越界、符号消失、JSON 路径不对 |
-| `ctxkit snapshot` | 基线现状；`--new` 建 / `--list` 列 / `--prune` 清 |
-| `ctxkit affected` | 这次改动影响哪些文档 |
-| `ctxkit doctor` | 环境自检 |
+| `baton init` | 铺骨架（`--git` / `--snapshot` 指定基线模式，`--force` 覆盖） |
+| `baton start` | 开场：基线 + 活跃任务 + 模块路由 + 失效判定（`--full` 逐份显示） |
+| `baton wrap <账本>` | 收尾：lint + anchor + 续接区是否真更新 + INDEX 是否登记 |
+| `baton lint` | 规范体检：口径错、缺字段、续接区过长、索引越界（`--quiet` 只报错） |
+| `baton anchor` | 锚点体检：行号越界、符号消失、JSON 路径不对 |
+| `baton snapshot` | 基线现状；`--new` 建 / `--list` 列 / `--prune` 清 |
+| `baton affected` | 这次改动影响哪些文档 |
+| `baton doctor` | 环境自检 |
 
 退出码：`0` 正常 · `1` 有阻塞项 · `2` 有需复核的文档（可挂 CI 或 pre-commit）。
 
@@ -185,8 +189,8 @@ ctxkit wrap 2026-01-08-refund-flow.md
 ## 仓库结构
 
 ```
-bin/ctxkit.mjs              CLI 入口与命令分发
-src/config.mjs              配置解析（向上查找 context-kit.json）
+bin/baton.mjs              CLI 入口与命令分发
+src/config.mjs              配置解析（向上查找 baton.json）
 src/files.mjs               文件索引 / 哈希
 src/baseline.mjs            基线存储（git / snapshot 双模式）
 src/docs.mjs                文档解析 / 续接区字段 / 引用抽取

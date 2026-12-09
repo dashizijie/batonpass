@@ -1,16 +1,16 @@
 /**
  * 配置与根目录解析。
  *
- * 设计原则：一切可配置项集中在 <root>/context-kit.json，代码里不写死技术栈。
+ * 设计原则：一切可配置项集中在 <root>/baton.json，代码里不写死技术栈。
  * 找不到配置时用默认值照跑（不给新人「先配了才能用」的门槛）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const CONFIG_FILE = 'context-kit.json';
-/** 兼容上一代文件名，便于从旧仓库迁移 */
-const LEGACY_CONFIG_FILES = ['context-kit.config.json', 'project.config.json'];
+export const CONFIG_FILE = 'baton.json';
+/** 兼容旧名，便于仓库从早期版本迁移时不用手改文件名 */
+const LEGACY_CONFIG_FILES = ['context-kit.json', 'context-kit.config.json', 'project.config.json'];
 
 export const DEFAULTS = {
   name: null,
@@ -24,8 +24,8 @@ export const DEFAULTS = {
   ],
   /** 这些路径前缀属于「文档/规则/配置」，不参与「代码变了→文档失效」判定 */
   metaPrefixes: [
-    'docs/', '.context-kit/', 'AGENTS.md', 'CLAUDE.md', '.cursor/',
-    'README.md', 'CONTRIBUTING.md', 'context-kit.json', '.github/',
+    'docs/', '.baton/', 'AGENTS.md', 'CLAUDE.md', '.cursor/',
+    'README.md', 'CONTRIBUTING.md', 'baton.json', 'context-kit.json', '.github/',
   ],
   ignoreDirs: [
     'node_modules', '.git', '.svn', '.hg', 'dist', 'build', 'out', 'target',
@@ -33,7 +33,7 @@ export const DEFAULTS = {
     '.svelte-kit', '.cache', '.idea', '.vscode', '.DS_Store', 'tmp', 'temp',
   ],
   /** 基线存放目录 */
-  baselineDir: '.context-kit/baseline',
+  baselineDir: '.baton/baseline',
   /** git | snapshot | auto */
   baselineMode: 'auto',
   /** 可选的版本号来源，用于 start 输出 */
@@ -73,7 +73,7 @@ function readConfigFile(root) {
     try {
       return { file: f, raw: JSON.parse(fs.readFileSync(p, 'utf8')) };
     } catch (e) {
-      console.error(`[context-kit] ${f} 解析失败，改用默认配置：${e.message}`);
+      console.error(`[baton] ${f} 解析失败，改用默认配置：${e.message}`);
       return { file: f, raw: {} };
     }
   }

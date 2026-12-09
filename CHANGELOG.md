@@ -2,20 +2,23 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [0.1.0] — 2026-12-08
+## [0.1.0] — 2026-12-09
 
 首个可发布版本。从实际项目里跑了两周、被推翻过三轮的机制中抽出。
 
+包名 `batonpass`，命令 `baton`。名字取自接力赛：棒子交出去，下一棒知道自己从哪起跑。
+（候选 `ctxkit` / `baton` / `cairn` / `handoff` / `relay` / `ledger` 在 npm 上均已被占用。）
+
 ### 包含
 
-- `ctxkit init` — 铺骨架：配置、AGENTS.md、账本/卡片模板；自动探测技术栈与基线模式
-- `ctxkit start` — 开场：基线状态、活跃任务、模块路由、三档失效判定
-- `ctxkit wrap <账本>` — 收尾：lint + anchor + 续接区是否真更新 + INDEX 是否登记
-- `ctxkit lint` — 规范体检，含续接区**字符数**上限与存量豁免（`handoffLegacy`）
-- `ctxkit anchor` — 锚点体检：行号越界、符号消失、JSON 层级路径
-- `ctxkit snapshot` — 基线管理，`git` / `snapshot` 双模式
-- `ctxkit affected` — 本次改动影响哪些文档
-- `ctxkit doctor` — 环境自检
+- `baton init` — 铺骨架：配置、AGENTS.md、账本/卡片模板；自动探测技术栈与基线模式
+- `baton start` — 开场：基线状态、活跃任务、模块路由、三档失效判定
+- `baton wrap <账本>` — 收尾：lint + anchor + 续接区是否真更新 + INDEX 是否登记
+- `baton lint` — 规范体检，含续接区**字符数**上限与存量豁免（`handoffLegacy`）
+- `baton anchor` — 锚点体检：行号越界、符号消失、JSON 层级路径
+- `baton snapshot` — 基线管理，`git` / `snapshot` 双模式
+- `baton affected` — 本次改动影响哪些文档
+- `baton doctor` — 环境自检
 - 零依赖，Node ≥ 18
 
 ### 设计决策（都是从坑里出来的）

@@ -1,5 +1,5 @@
 /**
- * ctxkit 端到端测试。零依赖，直接跑：node test/run.mjs
+ * baton 端到端测试。零依赖，直接跑：node test/run.mjs
  *
  * 全部通过 = 退出码 0；有失败 = 1。
  * 每个用例都在 os.tmpdir() 里新建独立仓库，互不干扰，跑完即删。
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.join(HERE, '..', 'bin', 'ctxkit.mjs');
+const BIN = path.join(HERE, '..', 'bin', 'baton.mjs');
 
 let pass = 0;
 const failures = [];
@@ -38,7 +38,7 @@ const assertNot = (hay, needle, label) => {
 
 /** 建一个最小仓库 */
 function mkrepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ctxkit-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-'));
   const w = (rel, body) => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -132,16 +132,16 @@ function prepared(opts = {}) {
 }
 
 // ------------------------------------------------------------------ 用例
-console.log('\nctxkit 测试\n');
+console.log('\nbaton 测试\n');
 
 test('init 生成完整骨架', () => {
   const dir = mkrepo();
   const r = ck(dir, 'init');
   assert(r.code === 0, `退出码 ${r.code}`);
-  for (const f of ['context-kit.json', 'AGENTS.md', 'docs/tasks/INDEX.md', 'docs/tasks/TEMPLATE.md', 'docs/cards/INDEX.md', 'docs/cards/TEMPLATE.md']) {
+  for (const f of ['baton.json', 'AGENTS.md', 'docs/tasks/INDEX.md', 'docs/tasks/TEMPLATE.md', 'docs/cards/INDEX.md', 'docs/cards/TEMPLATE.md']) {
     assert(fs.existsSync(path.join(dir, f)), `缺 ${f}`);
   }
-  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'context-kit.json'), 'utf8'));
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'baton.json'), 'utf8'));
   assert(cfg.refExts.includes('ts'), 'refExts 应含 ts');
   assert(cfg.baselineMode === 'snapshot', `无 git 时应为 snapshot，实际 ${cfg.baselineMode}`);
 });

@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * ctxkit — 让 AI 会话之间能接上手的上下文账本。
+ * baton — 让 AI 会话之间能接上手的上下文账本。
  *
  * 一个会话里查清的东西，下一个会话不该重查；一个被推翻的方案，
  * 下一个会话不该当成事实重做一遍。
  */
 import { loadConfig, resolveRoot, CONFIG_FILE } from '../src/config.mjs';
 
-const HELP = `ctxkit — 给 AI 编码会话用的上下文续接机制
+const HELP = `baton — 给 AI 编码会话用的上下文续接机制
 
 用法：
-  ctxkit <命令> [选项]
+  baton <命令> [选项]
 
 命令：
   init              在当前仓库铺骨架（配置 / AGENTS.md / 账本与卡片模板）
@@ -93,7 +93,7 @@ async function main() {
       return m.affected(cfg, argv);
     }
     case 'doctor': {
-      console.log('== ctxkit doctor ==');
+      console.log('== baton doctor ==');
       console.log(`项目根   ${cfg.root}`);
       console.log(`配置文件 ${cfg.configFile || '（未找到，用默认值）'}`);
       console.log(`基线模式 ${cfg.baselineMode}`);
@@ -102,7 +102,7 @@ async function main() {
       const { createStore } = await import('../src/baseline.mjs');
       const cur = createStore(cfg).describe();
       console.log(`当前基线 ${cur ? cur.id : '（无）'}`);
-      console.log(cur ? '\n下一步：ctxkit start' : '\n下一步：ctxkit snapshot --new');
+      console.log(cur ? '\n下一步：baton start' : '\n下一步：baton snapshot --new');
       return 0;
     }
     default:
@@ -114,7 +114,7 @@ async function main() {
 main()
   .then((code) => process.exit(code || 0))
   .catch((e) => {
-    console.error(`ctxkit 出错：${e.message}`);
-    if (process.env.CTKIT_DEBUG) console.error(e.stack);
+    console.error(`baton 出错：${e.message}`);
+    if (process.env.BATON_DEBUG) console.error(e.stack);
     process.exit(1);
   });

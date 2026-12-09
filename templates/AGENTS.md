@@ -34,7 +34,7 @@ AI 会话有上下文上限，超过就断。断了以后新会话面对一个�
 ### 开场（必须）
 
 ```bash
-ctxkit start
+baton start
 ```
 
 一条命令给出：基线状态 → 活跃任务 → 模块路由 → 每份文档是否失效。
@@ -48,7 +48,7 @@ ctxkit start
 ### 收尾（必须）
 
 ```bash
-ctxkit wrap <账本文件名>
+baton wrap <账本文件名>
 ```
 
 它检查：规范体检、锚点体检、续接区是否真的更新过（比对「上次更新」日期）、
@@ -77,7 +77,7 @@ INDEX 是否登记、关联卡片是否存在。全过才算完成。
 读的人（包括 AI）读不完会抓**最后出现的**那一段——恰好是最新、最没验证过的那一轮。
 **过长的续接区比没有续接区更危险**，因为它给出「我有依据」的错觉。
 
-硬约束（`ctxkit lint` 机械校验）：续接区合计 ≤ 2000 字，单字段 ≤ 400 字。
+硬约束（`baton lint` 机械校验）：续接区合计 ≤ 2000 字，单字段 ≤ 400 字。
 
 ## 5. 「已作废结论」是最值钱的一栏
 
@@ -111,9 +111,9 @@ INDEX 是否登记、关联卡片是否存在。全过才算完成。
 
 当前模式：**{{MODE}}**
 - git：基线 = commit，取 id 用 `{{BASELINE_CMD}}`
-- snapshot：基线 = 全文件 sha1 清单，用 `ctxkit snapshot --new` 生成
+- snapshot：基线 = 全文件 sha1 清单，用 `baton snapshot --new` 生成
 
-`ctxkit start` 会把判定分三档：
+`baton start` 会把判定分三档：
 
 | 标记 | 含义 | 怎么用 |
 |---|---|---|
@@ -137,7 +137,7 @@ INDEX 是否登记、关联卡片是否存在。全过才算完成。
 `CellView.ts:1420`                            ← 差：改一行就失效
 ```
 
-`ctxkit anchor` 会机械校验所有锚点。文档自己说明「此处已失效」的，
+`baton anchor` 会机械校验所有锚点。文档自己说明「此处已失效」的，
 在那一行写上「已失效 / 已删 / 漂移」等字样即可跳过。
 
 ## 9. 硬性禁止
@@ -151,10 +151,10 @@ INDEX 是否登记、关联卡片是否存在。全过才算完成。
 
 | 目的 | 命令 |
 |---|---|
-| 开场 | `ctxkit start` |
-| 收尾 | `ctxkit wrap <账本>` |
-| 规范体检 | `ctxkit lint` |
-| 锚点体检 | `ctxkit anchor` |
-| 建基线 | `ctxkit snapshot --new` |
-| 这次改动影响谁 | `ctxkit affected` |
-| 环境自检 | `ctxkit doctor` |
+| 开场 | `baton start` |
+| 收尾 | `baton wrap <账本>` |
+| 规范体检 | `baton lint` |
+| 锚点体检 | `baton anchor` |
+| 建基线 | `baton snapshot --new` |
+| 这次改动影响谁 | `baton affected` |
+| 环境自检 | `baton doctor` |

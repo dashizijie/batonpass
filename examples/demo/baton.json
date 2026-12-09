@@ -1,5 +1,5 @@
 {
-  "_comment": "ctxkit 配置。改完跑 ctxkit snapshot --new（git 模式无需）",
+  "_comment": "baton 配置。改完跑 baton snapshot --new（git 模式无需）",
   "name": "demo",
   "docDirs": [
     "docs/tasks",
@@ -21,13 +21,13 @@
   ],
   "metaPrefixes": [
     "docs/",
-    ".context-kit/",
+    ".baton/",
     "AGENTS.md",
     "CLAUDE.md",
     ".cursor/",
     "README.md",
     "CONTRIBUTING.md",
-    "context-kit.json",
+    "baton.json",
     ".github/"
   ],
   "ignoreDirs": [
@@ -54,7 +54,7 @@
     "tmp",
     "temp"
   ],
-  "baselineDir": ".context-kit/baseline",
+  "baselineDir": ".baton/baseline",
   "baselineMode": "snapshot",
   "externalPrefixes": [
     "vendor/",

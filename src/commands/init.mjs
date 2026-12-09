@@ -1,5 +1,5 @@
 /**
- * ctxkit init — 在现有仓库里铺上上下文续接骨架。
+ * baton init — 在现有仓库里铺上上下文续接骨架。
  *
  * 设计原则：只加文件，不动你的代码；已存在的文件默认跳过（不覆盖）。
  */
@@ -69,7 +69,7 @@ export function run(cfg, argv = {}) {
   const exts = pickExts(hints);
 
   const config = {
-    _comment: 'ctxkit 配置。改完跑 ctxkit snapshot --new（git 模式无需）',
+    _comment: 'baton 配置。改完跑 baton snapshot --new（git 模式无需）',
     name: path.basename(root),
     docDirs: DEFAULTS.docDirs,
     refExts: exts,
@@ -89,7 +89,7 @@ export function run(cfg, argv = {}) {
     NAME: path.basename(root),
     DATE: new Date().toISOString().slice(0, 10),
     MODE: mode,
-    BASELINE_CMD: mode === 'git' ? 'git rev-parse --short=7 HEAD' : 'ctxkit snapshot --new',
+    BASELINE_CMD: mode === 'git' ? 'git rev-parse --short=7 HEAD' : 'baton snapshot --new',
   };
   const sub = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? `{{${k}}}`);
 
@@ -108,16 +108,16 @@ export function run(cfg, argv = {}) {
   // ---- 3. .gitignore ----
   if (mode === 'snapshot') {
     const gi = path.join(root, '.gitignore');
-    const line = '.context-kit/baseline/';
+    const line = '.baton/baseline/';
     const cur = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
     if (!cur.includes(line)) {
-      fs.writeFileSync(gi, `${cur}${cur && !cur.endsWith('\n') ? '\n' : ''}\n# ctxkit 基线快照（可提交也可忽略；提交则换机器不丢基线）\n${line}\n`, 'utf8');
+      fs.writeFileSync(gi, `${cur}${cur && !cur.endsWith('\n') ? '\n' : ''}\n# baton 基线快照（可提交也可忽略；提交则换机器不丢基线）\n${line}\n`, 'utf8');
       created.push('.gitignore (追加)');
     }
   }
 
   // ---- 4. 输出 ----
-  console.log(`\n${ICON.ok} ${paint.bold('ctxkit 已就绪')}  ${paint.dim(root)}`);
+  console.log(`\n${ICON.ok} ${paint.bold('baton 已就绪')}  ${paint.dim(root)}`);
   console.log(`   基线模式：${paint.bold(mode)}${isGit ? '' : '（未检测到 git）'}`);
   console.log(`   引用扩展：${exts.join(' ')}${hints.length ? paint.dim(`  ← 依据：${hints.join(', ')}`) : ''}`);
   if (created.length) {
@@ -132,9 +132,9 @@ export function run(cfg, argv = {}) {
 下一步：
   1. 看看 ${paint.bold('AGENTS.md')}，把不合适的地方改成你项目的规则
   2. 填 ${paint.bold('docs/tasks/INDEX.md')}：第一个任务写一行
-  3. ${mode === 'git' ? '提交一次，把 codeBaseline 填成 commit sha' : `跑 ${paint.bold('ctxkit snapshot --new')} 建第一份基线`}
-  4. 每个会话开始：${paint.bold('ctxkit start')}
-  5. 交付前：${paint.bold('ctxkit wrap <账本文件名>')}
+  3. ${mode === 'git' ? '提交一次，把 codeBaseline 填成 commit sha' : `跑 ${paint.bold('baton snapshot --new')} 建第一份基线`}
+  4. 每个会话开始：${paint.bold('baton start')}
+  5. 交付前：${paint.bold('baton wrap <账本文件名>')}
 `);
   return 0;
 }

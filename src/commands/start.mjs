@@ -1,5 +1,5 @@
 /**
- * ctxkit start — 会话开场一条命令。
+ * baton start — 会话开场一条命令。
  *
  * 输出刻意压在 ~30 行内：它要在每个会话开头跑一次，长了就没人看。
  * 顺序按「接手需要知道的优先级」排：基线状态 → 活跃账本 → 模块路由 → 失效判定。
@@ -99,7 +99,7 @@ export function run(cfg, argv = {}) {
     if (!cur) {
       console.log(cfg.baselineMode === 'git'
         ? '基线：git 仓库还没有 commit → 先提交一次'
-        : '基线：还没有快照 → 先跑 ctxkit snapshot --new');
+        : '基线：还没有快照 → 先跑 baton snapshot --new');
     } else {
       console.log(`基线 ${paint.bold(cur.id)}（${cur.extra || store.label}）   工作区：${dirty.length ? paint.yellow(`${dirty.length} 个未记录的代码变更`) : '干净'}`);
     }
@@ -161,7 +161,7 @@ export function run(cfg, argv = {}) {
     if (dirty.length > 6) console.log(`   … 另 ${dirty.length - 6} 个`);
     console.log(cfg.baselineMode === 'git'
       ? '   → 复核完文档后把 codeBaseline 改成新的 commit sha'
-      : '   → 复核完文档后跑 ctxkit snapshot --new');
+      : '   → 复核完文档后跑 baton snapshot --new');
   }
 
   console.log('\n下一步：命中模块读该卡「30 秒接手」；继续任务读账本「续接区」。'

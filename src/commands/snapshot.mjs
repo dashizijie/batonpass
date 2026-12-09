@@ -1,12 +1,12 @@
 /**
- * ctxkit snapshot / affected — 基线与影响面。
+ * baton snapshot / affected — 基线与影响面。
  *
  * git 模式与 snapshot 模式对外表现一致：
- *   ctxkit snapshot          看现状
- *   ctxkit snapshot --new    建基线（git 模式只提示当前 sha）
- *   ctxkit snapshot --list   列基线
- *   ctxkit snapshot --prune  清旧快照（git 模式无效）
- *   ctxkit affected          本次变更影响哪些文档
+ *   baton snapshot          看现状
+ *   baton snapshot --new    建基线（git 模式只提示当前 sha）
+ *   baton snapshot --list   列基线
+ *   baton snapshot --prune  清旧快照（git 模式无效）
+ *   baton affected          本次变更影响哪些文档
  */
 import path from 'node:path';
 import { createStore } from '../baseline.mjs';
@@ -71,7 +71,7 @@ export function snapshot(cfg, argv = {}) {
   // 现状
   console.log(`== 基线（${store.label}）==`);
   if (!cur) {
-    console.log(store.mode === 'git' ? '  仓库还没有 commit。' : '  还没有快照 → ctxkit snapshot --new');
+    console.log(store.mode === 'git' ? '  仓库还没有 commit。' : '  还没有快照 → baton snapshot --new');
     return 0;
   }
   console.log(`  当前 ${cur.id}${cur.extra ? `（${cur.extra}）` : ''}`);
@@ -80,7 +80,7 @@ export function snapshot(cfg, argv = {}) {
   console.log(`  工作区相对 ${cur.id}：${bump(diff)}（共 ${diff.length}）`);
   for (const d of diff.slice(0, 8)) console.log(`    ${d.status} ${d.path}`);
   if (diff.length > 8) console.log(`    … 另 ${diff.length - 8} 个`);
-  console.log('  想看影响哪些文档：ctxkit affected');
+  console.log('  想看影响哪些文档：baton affected');
   return 0;
 }
 
