@@ -105,7 +105,15 @@ export function run(cfg, argv = {}) {
     writeFile(out, sub(body));
   }
 
-  // ---- 3. .gitignore ----
+  // ---- 3. T0 微任务的留痕位置（AGENTS.md 里承诺了 notes/<日期>.md）----
+  const notesDir = path.join(root, 'notes');
+  if (!fs.existsSync(notesDir)) {
+    fs.mkdirSync(notesDir, { recursive: true });
+    fs.writeFileSync(path.join(notesDir, '.gitkeep'), '');
+    created.push('notes/（T0 微任务留痕）');
+  }
+
+  // ---- 4. .gitignore ----
   if (mode === 'snapshot') {
     const gi = path.join(root, '.gitignore');
     const line = '.baton/baseline/';
@@ -116,7 +124,7 @@ export function run(cfg, argv = {}) {
     }
   }
 
-  // ---- 4. 输出 ----
+  // ---- 5. 输出 ----
   console.log(`\n${ICON.ok} ${paint.bold('baton 已就绪')}  ${paint.dim(root)}`);
   console.log(`   基线模式：${paint.bold(mode)}${isGit ? '' : '（未检测到 git）'}`);
   console.log(`   引用扩展：${exts.join(' ')}${hints.length ? paint.dim(`  ← 依据：${hints.join(', ')}`) : ''}`);
