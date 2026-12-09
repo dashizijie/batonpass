@@ -20,6 +20,16 @@ import { LIMITS } from './lint.mjs';
 const CURRENT_HINT = /现行|当前以|现已|最终定|仍按|现在用|保持为/;
 
 /**
+ * 加粗标题里带日期 = 一条改动记录。三种常见写法都认：
+ *   `**v45（2026-12-08）…**`        —— 版本号 + 日期
+ *   `**「恭喜获得」弹窗改挂 Canvas（2026-12-08 11:36，用户拍板）**` —— 中文标题 + 日期
+ *   `**商城去掉灰色遮罩（2026-12-08 10:56）**`
+ */
+const DATED_TITLE = /\*\*[^*\n]{2,60}（20\d\d-\d\d-\d\d/;
+
+/** 切分点：句读之后，遇到 `**vNN` 或「加粗标题含日期」就断开 */
+const PIECE_SPLIT = /(?<=[；;。\s])(?=\*\*(?:v\d{2}\b|[^*\n]{2,60}（20\d\d-\d\d-\d\d))/;
+
 /** 太短的碎片通常是上一段被切断的括号/半句，合并到下一段 */
 const MIN_PIECE = 24;
 
@@ -58,7 +68,7 @@ function splitByRounds(text) {
   const out = [];
   let carry = '';
   for (const chunk of chunks) {
-    for (const p of chunk.split(/(?<=[；;。\s])(?=\*\*v\d{2}\b)/)) {
+    for (const p of chunk.split(PIECE_SPLIT)) {
       const t = p.trim();
       if (!t) continue;
       if (carry) { out.push(carry + t); carry = ''; continue; }
@@ -75,6 +85,8 @@ function splitByRounds(text) {
 
 /** 判断一段是历史还是现行 */
 function classify(piece) {
+  // 加粗标题里带日期 —— 无论放在哪，都是在记录一次改动
+  if (DATED_TITLE.test(piece) && !CURRENT_HINT.test(piece.slice(0, 120))) return 'history';
   // 编号条目（`1. ` `2. `）= 结论列表的一项，正文里提到 vNN 只是引用，不改性质
   if (/^\s*\d+\.\s/.test(piece)) return 'current';
   // 没有加粗轮次标记 = 原本的结论陈述（句中裸写 v50 是引用）
@@ -203,7 +215,8 @@ export function run(cfg, argv = {}) {
     console.log('');
   }
 
-  console.log(`合计：保留 ${totalKeep} 字，移走 ${totalMove} 字（占比 ${Math.round((totalMove / (totalKeep + totalMove)) * 100)}%）`);
+  const sum = totalKeep + totalMove;
+  console.log(`合计：保留 ${totalKeep} 字，移走 ${totalMove} 字${sum ? `（占比 ${Math.round((totalMove / sum) * 100)}%）` : ''}`);
   console.log(`移走后续接区约 ${plainLen(handoff.body.join('\n')) - totalMove} 字。\n`);
 
   if (!apply) {
